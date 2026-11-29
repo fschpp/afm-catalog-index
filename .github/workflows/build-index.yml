@@ -27,7 +27,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
       - name: Instalar afm
         run: pip install "git+https://github.com/fschpp/action_figure_maker_stl.git@${AFM_REF}" jsonschema pytest
       - name: Pruebas de los scripts
