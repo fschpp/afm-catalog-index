@@ -1,0 +1,30 @@
+{
+  "id": "heroes-america-wave-1",
+  "nombre": "Heroes America - Wave 1",
+  "autor": "fschpp",
+  "version": "1.0.0",
+  "categorias": [
+    "heroes"
+  ],
+  "github": "fschpp/action_figures",
+  "descripcion": "padres fundadores de latinoamerica incluye a Sanmartin, Guemes, Bolivar y Sucre",
+  "etiquetas": [
+    "heroes",
+    "america",
+    "guemes",
+    "sanmartin",
+    "bolviar",
+    "sucre"
+  ],
+  "licencia": "CC-BY-NC-4.0",
+  "origen": "propia",
+  "tipo": "piezas",
+  "linea": {
+    "nombre": "proceres-127",
+    "altura_mm": 127.0
+  },
+  "motor": ">=0.2.1",
+  "requiere": [],
+  "conflicts": [],
+  "experimental": false
+}
