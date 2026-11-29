@@ -1,0 +1,39 @@
+name: Validar alta
+
+# Revisa lo que toca el Pull Request: nombre de carpeta, meta.json, portada, bloqueados, el Release del autor y la puerta estricta.
+# `pull_request` (no `pull_request_target`): un PR de un fork corre sin secretos y con permisos de solo lectura.
+on:
+  pull_request:
+    paths: ["paquetes/**", "bloqueados.json", "scripts/**", "esquemas/**", ".github/workflows/**", "tests/**"]
+
+permissions:
+  contents: read
+
+env:
+  AFM_REF: main
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar afm
+        run: pip install "git+https://github.com/fschpp/action_figure_maker_stl.git@${AFM_REF}" jsonschema pytest
+      - name: Bloqueados
+        run: python scripts/comprobar_bloqueados.py
+      - name: Validar las altas del PR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/validar_alta.py --cambiadas "origin/${{ github.base_ref }}"
+      - name: Comprobar enlaces
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/comprobar_enlaces.py --cambiadas "origin/${{ github.base_ref }}"
+      - name: Pruebas de los scripts
+        run: python -m pytest -q

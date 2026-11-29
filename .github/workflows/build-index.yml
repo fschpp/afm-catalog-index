@@ -1,0 +1,58 @@
+name: Construir índice
+
+# En cada push a main y cada noche: último Release de cada alta → puerta estricta → sha256 y tamaño → portada reencodada → index.json y fichas.
+# Se despliega a Pages SOLO si la corrida entera terminó bien; una entrada que falla conserva su última versión buena.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  AFM_REF: main
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar afm
+        run: pip install "git+https://github.com/fschpp/action_figure_maker_stl.git@${AFM_REF}" jsonschema pytest
+      - name: Pruebas de los scripts
+        run: python -m pytest -q
+      - name: Bloqueados
+        run: python scripts/comprobar_bloqueados.py
+      - name: Validar altas (sin red)
+        run: python scripts/validar_alta.py --sin-red
+      - name: Construir
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/construir_indice.py --releases --previo-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+
+  desplegar:
+    needs: construir
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

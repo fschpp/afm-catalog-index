@@ -1,0 +1,23 @@
+{
+  "id": "paquete-ejemplo",
+  "nombre": "Paquete de ejemplo",
+  "autor": "TuNombre",
+  "version": "1.0.0",
+  "categorias": [
+    "otros"
+  ],
+  "github": "TuNombre/paquete-ejemplo",
+  "descripcion": "Un brazo de prueba para el índice.",
+  "etiquetas": [],
+  "licencia": "CC-BY-4.0",
+  "origen": "propia",
+  "tipo": "piezas",
+  "linea": {
+    "nombre": "ejemplo-130",
+    "altura_mm": 130.0
+  },
+  "motor": ">=0.2.1",
+  "requiere": [],
+  "conflicts": [],
+  "experimental": false
+}

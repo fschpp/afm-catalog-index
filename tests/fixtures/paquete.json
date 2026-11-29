@@ -1,0 +1,35 @@
+{
+  "formato": "afm-paquete-1",
+  "id": "paquete-ejemplo",
+  "nombre": "Paquete de ejemplo",
+  "version": "1.0.0",
+  "descripcion": "Un brazo de prueba para el índice.",
+  "tipo": "piezas",
+  "autores": [
+    {
+      "nombre": "Ejemplo",
+      "github": "ejemplo"
+    }
+  ],
+  "licencia": "CC-BY-4.0",
+  "origen": "propia",
+  "github": "ejemplo/paquete-ejemplo",
+  "linea": {
+    "nombre": "ejemplo-130",
+    "altura_mm": 130.0
+  },
+  "motor": ">=0.2.1",
+  "contenido": {
+    "piezas": [],
+    "recetas": [],
+    "paleta": false
+  },
+  "requiere": [],
+  "conflicts": [],
+  "experimental": false,
+  "categorias": [
+    "otros"
+  ],
+  "etiquetas": [],
+  "archivos": {}
+}
