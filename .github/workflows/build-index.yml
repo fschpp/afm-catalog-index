@@ -1,16 +1,17 @@
 name: Construir índice
 
-# En cada push a main y cada noche: último Release de cada alta → puerta estricta → sha256 y tamaño → portada reencodada → index.json y fichas.
-# Se despliega a Pages SOLO si la corrida entera terminó bien; una entrada que falla conserva su última versión buena.
+# En cada push a main y cada 6 horas: último Release de cada alta → puerta estricta → sha256 y tamaño → portada reencodada → index.json y fichas →
+# salud (repo, Release y zip responden; strikes; descargas con historial). Se despliega a Pages SOLO si la corrida entera terminó bien; una entrada
+# que falla conserva su última versión buena. Solo la corrida programada suma strikes y guarda el estado (rama `salud`; `main` está protegida).
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write                 # solo para empujar el estado de salud a la rama `salud`
 
 concurrency:
   group: pages
@@ -39,6 +40,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/construir_indice.py --releases --previo-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - name: Traer el estado de salud (rama salud)
+        run: |
+          git fetch origin salud:refs/remotes/origin/salud || true
+          if git rev-parse --verify -q origin/salud >/dev/null; then
+            mkdir -p .salud && git archive origin/salud .salud 2>/dev/null | tar -x || true
+          fi
+      - name: Salud del índice
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then python scripts/salud.py --persistir; else python scripts/salud.py; fi
+      - name: Guardar el estado de salud (solo la corrida programada)
+        if: github.event_name == 'schedule'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse --verify -q origin/salud >/dev/null; then
+            git worktree add -q -B salud /tmp/salud-wt origin/salud
+          else
+            git worktree add -q --detach /tmp/salud-wt
+            git -C /tmp/salud-wt checkout -q --orphan salud
+            git -C /tmp/salud-wt rm -rf -q . || true
+          fi
+          rm -rf /tmp/salud-wt/.salud && cp -r .salud /tmp/salud-wt/.salud
+          cd /tmp/salud-wt
+          git add -f .salud
+          git diff --cached --quiet || { git commit -q -m "Salud: estado del control programado"; git push -q origin salud; }
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _sitio

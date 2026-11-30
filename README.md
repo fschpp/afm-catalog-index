@@ -47,12 +47,20 @@ responde para ninguna entrada, no se despliega nada. Lo bloqueado (`bloqueados.j
 paquetes/<Autor>@<id>/   meta.json · descripcion.md · portada.png|.jpg     (lo único que se edita a mano)
 ejemplos/                carpeta modelo para copiar
 esquemas/                JSON Schema de meta, índice, fichas y paquete (copia de los de afm)
-scripts/                 validar_alta · comprobar_enlaces · construir_indice · puerta_releases · comprobar_bloqueados (la lógica está en bot.py)
+scripts/                 validar_alta · comprobar_enlaces · construir_indice · puerta_releases · comprobar_bloqueados · salud (la lógica está en bot.py y en afm)
 bloqueados.json          lo que el índice se niega a listar, con motivo y fecha
 tests/                   pruebas del bot, sin red (un GitHub falso y un paquete mínimo)
 ```
 
 Lo que se publica en Pages: `data/index.json`, `data/fichas/`, `data/paquetes/<Autor>@<id>/{portada.png,descripcion.md}`.
+
+## Salud y descargas
+
+Cada 6 horas (y en cada push) el bot comprueba que el repo, el Release y el zip de cada entrada respondan (`scripts/salud.py`, que llama a `afm catalogo salud chequear`).
+Un control fallido suma un **strike**; tras 4 seguidos la entrada pasa a `inaccesible`: se oculta en «Explorar» y en la galería pero **no se borra** de `paquetes/`,
+y vuelve sola con el primer control bueno. Quitar una carpeta es siempre una decisión humana (PR). Las descargas salen de la misma respuesta de Releases, con el máximo
+visto por tag (el total no baja si un asset se vuelve a subir); `null` si no hay contador. El estado (`.salud/`) vive en la rama `salud`; solo la corrida programada lo
+actualiza, y un push re-mide sobre una copia.
 
 ## Tener tu propio índice
 
