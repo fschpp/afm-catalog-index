@@ -18,6 +18,8 @@ Valida, arma `paquetes/<Autor>@<id>/` (`meta.json` copiado de tu `paquete.json`,
 hasta 2 MB) y, si tenés `gh`, abre el Pull Request. Sin `gh`, copiá a mano esa carpeta a `paquetes/` de una copia de este repo y abrí el PR.
 **La carpeta no puede tener nada más** (IX103).
 
+**Sin git ni terminal:** el [ayudante de alta](https://fschpp.github.io/afm-catalog-index/alta/) arma la carpeta en tu navegador (un .zip con `meta.json` y `descripcion.md`) y explica cómo subirla a GitHub.
+
 ## Qué pasa con el PR
 
 `Validar alta` corre en tu PR: carpeta, esquema, portada, bloqueados, el Release de tu repo y la puerta estricta. Si falla, el mensaje dice qué corregir y con qué código.
