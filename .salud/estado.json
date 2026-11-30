@@ -1,0 +1,12 @@
+{
+  "entradas": {
+    "fschpp@heroes-america-wave-1": {
+      "inaccesible": false,
+      "strikes": 0,
+      "ultimo_chequeo": "2026-11-30T08:39:23+00:00",
+      "ultimo_error": "",
+      "ultimo_ok": "2026-11-30T08:39:23+00:00"
+    }
+  },
+  "format": "afm-salud-1"
+}
