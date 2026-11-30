@@ -416,3 +416,28 @@ def test_construir_indice_script_sin_releases_ni_previo(raiz, monkeypatch, tmp_p
     assert CI.main(["--salida", str(tmp_path / "x")]) == 0
     assert json.load(open(tmp_path / "x" / "data" / "index.json", encoding="utf-8"))["cantidad"] == 0
     assert "fuera del índice: ejemplo@paquete-ejemplo" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------------------------------------- ayudante de alta (D32)
+
+def test_el_ayudante_de_alta_se_publica_en_alta(raiz, gh, tmp_path):
+    hacer_alta(raiz)
+    os.makedirs(os.path.join(raiz, "sitio"))
+    open(os.path.join(raiz, "sitio", "index.html"), "w", encoding="utf-8").write("<!doctype html>ayudante")
+    _r, out = construir(raiz, gh, tmp_path)
+    assert open(os.path.join(out, "alta", "index.html"), encoding="utf-8").read().endswith("ayudante")
+    assert 'href="alta/"' in open(os.path.join(out, "index.html"), encoding="utf-8").read()
+
+
+def test_las_listas_del_ayudante_son_las_de_afm():
+    """El HTML copia categorías, licencias, orígenes y tipos: si afm agrega uno y la página no, la alta falla recién en el PR."""
+    import re
+    from afm import paquete as P
+    html = open(os.path.join(RAIZ, "sitio", "index.html"), encoding="utf-8").read()
+
+    def lista(nombre):
+        return tuple(json.loads(re.search(rf"var {nombre}=(\[.*?\]);", html).group(1)))
+    assert lista("CATEGORIAS") == tuple(P.CATEGORIES)
+    assert lista("LICENCIAS") == tuple(P.LICENSES)
+    assert lista("ORIGENES") == tuple(P.ORIGINS)
+    assert set(lista("TIPOS")) == {"heroe", "piezas", "linea", "coleccion"}

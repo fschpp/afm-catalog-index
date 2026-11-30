@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedir el alta de un paquete</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1d2430;--mut:#5b6575;--bd:#c9d0da;--ac:#1d5fd1;--er:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#14181f;--fg:#e6e9ee;--mut:#9aa5b5;--bd:#3a4350;--ac:#7aa7ff;--er:#ff8a80}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.45}
+label{display:block;margin:.9rem 0 .2rem;font-weight:600}.ayuda{color:var(--mut);font-size:.88rem;font-weight:400}
+input,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:.4rem;border:1px solid var(--bd);border-radius:6px;background:transparent;color:inherit}
+input[type=checkbox]{width:auto}.fila{display:flex;gap:.8rem}.fila>div{flex:1}
+.cats label{display:inline-block;font-weight:400;margin:.2rem .8rem .2rem 0}
+button{font:inherit;padding:.5rem .9rem;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer;margin-top:1rem}
+button[disabled]{opacity:.5;cursor:not-allowed}#errores{color:var(--er);padding-left:1.2rem}pre{overflow:auto;border:1px solid var(--bd);padding:.6rem;border-radius:6px}
+</style></head><body>
+<h1>Pedir el alta de un paquete</h1>
+<p>Completá los datos y te armo la carpeta <code>&lt;Autor&gt;@&lt;id&gt;</code> del índice, lista para subir a GitHub sin usar git.
+Todo pasa en tu navegador: no se envía nada. <strong>Listar no es verificar</strong>: el índice solo comprueba que el paquete cumpla las reglas automáticas.</p>
+<p class="ayuda">Antes: tu paquete tiene que estar en un repo público de GitHub con un Release que incluya <code>&lt;id&gt;-&lt;versión&gt;.zip</code>
+(ver <a href="https://github.com/fschpp/afm-catalog-index/blob/main/CONTRIBUTING.md">CONTRIBUTING</a>).</p>
+<form id="f" autocomplete="off">
+<label for="github">Repo de GitHub <span class="ayuda">(dueño/nombre; el dueño es el autor del alta)</span></label><input id="github" placeholder="tuusuario/mi-paquete">
+<div class="fila"><div><label for="id">Id del paquete <span class="ayuda">(minúsculas, números y guiones)</span></label><input id="id" placeholder="mi-paquete"></div>
+<div><label for="version">Versión del Release <span class="ayuda">(semver)</span></label><input id="version" placeholder="1.0.0"></div></div>
+<label for="nombre">Nombre</label><input id="nombre" maxlength="80">
+<label for="descripcion">Descripción corta <span class="ayuda">(hasta 280 caracteres)</span></label><input id="descripcion" maxlength="280">
+<label for="largo">Descripción larga <span class="ayuda">(markdown; se publica como <code>descripcion.md</code>)</span></label><textarea id="largo" rows="6"></textarea>
+<label>Categorías <span class="ayuda">(de 1 a 4)</span></label><div class="cats" id="cats"></div>
+<div class="fila"><div><label for="tipo">Tipo</label><select id="tipo"></select></div>
+<div><label for="origen">Origen</label><select id="origen"></select></div></div>
+<label for="licencia">Licencia</label><select id="licencia"></select>
+<div class="fila"><div><label for="lnombre">Línea <span class="ayuda">(la que probaste)</span></label><input id="lnombre" placeholder="proceres-127"></div>
+<div><label for="laltura">Altura de la línea (mm)</label><input id="laltura" type="number" step="any" min="0"></div></div>
+<label for="motor">Motor mínimo <span class="ayuda">(opcional)</span></label><input id="motor" value="&gt;=0.2.1">
+<label for="etiquetas">Etiquetas <span class="ayuda">(separadas por coma, opcional)</span></label><input id="etiquetas">
+<label for="requiere">Requiere <span class="ayuda">(otros paquetes, uno por línea, p. ej. <code>base@^1.0.0#owner/repo</code>; opcional)</span></label><textarea id="requiere" rows="2"></textarea>
+<label><input type="checkbox" id="experimental"> Experimental</label>
+<div class="fila"><div><label for="seg">Seguimiento</label><select id="seg"><option value="ultimo">Siempre el último Release</option><option value="fijo">Fijar un Release</option></select></div>
+<div><label for="fijo">Tag fijado</label><input id="fijo" placeholder="v1.0.0" disabled></div></div>
+<ul id="errores"></ul>
+<button type="button" id="bajar" disabled>Descargar la carpeta (.zip)</button>
+</form>
+<h2>Cómo subirla</h2>
+<ol>
+<li>Descomprimí el .zip: te queda la carpeta <code>&lt;Autor&gt;@&lt;id&gt;</code> con <code>meta.json</code> y <code>descripcion.md</code>.</li>
+<li>Opcional: agregá a esa carpeta una <code>portada.png</code> o <code>portada.jpg</code> (hasta 2 MB). Nada más: cualquier otro archivo hace fallar el alta (IX103).</li>
+<li>Abrí <a href="https://github.com/fschpp/afm-catalog-index/upload/main/paquetes">la página de subida del índice</a> (te pide iniciar sesión en GitHub),
+arrastrá la carpeta y elegí «Create a new branch and start a pull request». GitHub bifurca el repo por vos.</li>
+<li>El PR corre las comprobaciones y te dice qué corregir. Las versiones nuevas después no piden PR: etiquetá un Release.</li>
+</ol>
+<h2>Vista previa de <code>meta.json</code></h2><pre id="prev"></pre>
+<script>
+"use strict";
+var CATEGORIAS=["heroes","cuerpos","cabezas","manos","armas-accesorios","ropa","paletas","lineas","colecciones","otros"];
+var TIPOS=["heroe","piezas","linea","coleccion"];
+var ORIGENES=["propia","derivada","dominio-publico","con-permiso","referencia"];
+var LICENCIAS=["CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","CC-BY-ND-4.0","CC-BY-NC-4.0","CC-BY-NC-SA-4.0","CC-BY-NC-ND-4.0","CC-BY-3.0","CC-BY-SA-3.0","CC-BY-NC-3.0","CC-BY-NC-SA-3.0","MIT","Apache-2.0","BSD-2-Clause","BSD-3-Clause","Unlicense","GPL-3.0-only","GPL-3.0-or-later","LGPL-3.0-only","LGPL-3.0-or-later","todos-los-derechos-reservados"];
+var RE_ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/, RE_REPO=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, RE_AUTOR=/^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+var RE_SEMVER=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+function $(i){return document.getElementById(i);}
+function llenar(sel,vals){vals.forEach(function(v){var o=document.createElement("option");o.value=o.textContent=v;sel.appendChild(o);});}
+llenar($("tipo"),TIPOS);llenar($("origen"),ORIGENES);llenar($("licencia"),LICENCIAS);$("licencia").value="CC-BY-4.0";
+CATEGORIAS.forEach(function(c){var l=document.createElement("label");l.innerHTML='<input type="checkbox" value="'+c+'"> '+c;$("cats").appendChild(l);});
+function lineas(t){return t.split("\n").map(function(s){return s.trim();}).filter(Boolean);}
+function armar(){
+  var e=[], g=$("github").value.trim(), m={}, autor="";
+  if(!RE_REPO.test(g)) e.push("El repo tiene que ser «dueño/nombre»."); else autor=g.split("/")[0];
+  var id=$("id").value.trim(); if(!RE_ID.test(id)||id.length>64) e.push("El id: minúsculas, números y guiones (hasta 64).");
+  var ver=$("version").value.trim(); if(!RE_SEMVER.test(ver)) e.push("La versión tiene que ser semver (1.0.0).");
+  var nom=$("nombre").value.trim(); if(!nom||nom.length>80) e.push("Falta el nombre (hasta 80 caracteres).");
+  var desc=$("descripcion").value.trim(); if(!desc||desc.length>280) e.push("Falta la descripción corta (hasta 280 caracteres).");
+  var largo=$("largo").value.trim(); if(!largo) e.push("Falta la descripción larga.");
+  var cats=[].slice.call(document.querySelectorAll("#cats input:checked")).map(function(x){return x.value;});
+  if(cats.length<1||cats.length>4) e.push("Elegí de 1 a 4 categorías.");
+  var tipo=$("tipo").value, ln=$("lnombre").value.trim(), la=parseFloat($("laltura").value);
+  if(tipo!=="coleccion"&&(!ln||!(la>0))) e.push("Falta la línea (nombre y altura en mm).");
+  if($("seg").value==="fijo"&&!$("fijo").value.trim()) e.push("Falta el tag a fijar.");
+  m={id:id,nombre:nom,autor:autor,version:ver,categorias:cats,github:g,descripcion:desc,
+     etiquetas:$("etiquetas").value.split(",").map(function(s){return s.trim();}).filter(Boolean),
+     licencia:$("licencia").value,origen:$("origen").value,tipo:tipo};
+  if(ln&&la>0) m.linea={nombre:ln,altura_mm:la};
+  if($("motor").value.trim()) m.motor=$("motor").value.trim();
+  m.requiere=lineas($("requiere").value);m.conflicts=[];m.experimental=$("experimental").checked;
+  if($("seg").value==="fijo"){m.seguimiento="fijo";m.release_fijo=$("fijo").value.trim();}
+  if(autor&&!RE_AUTOR.test(autor)) e.push("El dueño del repo no es un usuario válido.");
+  return {errores:e,meta:m,largo:largo,carpeta:autor+"@"+id};
+}
+function refrescar(){var r=armar();$("errores").innerHTML=r.errores.map(function(x){return "<li>"+x.replace(/</g,"&lt;")+"</li>";}).join("");
+  $("bajar").disabled=r.errores.length>0;$("fijo").disabled=$("seg").value!=="fijo";$("prev").textContent=JSON.stringify(r.meta,null,2);}
+document.getElementById("f").addEventListener("input",refrescar);document.getElementById("f").addEventListener("change",refrescar);refrescar();
+// zip mínimo (sin compresión): alcanza para dos archivos de texto
+var TABLA=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=TABLA[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zip(archivos){
+  var enc=new TextEncoder(),partes=[],central=[],off=0;
+  archivos.forEach(function(a){
+    var nom=enc.encode(a.nombre),dat=enc.encode(a.texto),crc=crc32(dat);
+    var h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,dat.length,true);h.setUint32(22,dat.length,true);h.setUint16(26,nom.length,true);
+    partes.push(h.buffer,nom,dat);
+    var c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,dat.length,true);c.setUint32(24,dat.length,true);c.setUint16(28,nom.length,true);c.setUint32(42,off,true);
+    central.push(c.buffer,nom);off+=30+nom.length+dat.length;});
+  var tam=central.reduce(function(s,p){return s+(p.byteLength!==undefined?p.byteLength:p.length);},0);
+  var fin=new DataView(new ArrayBuffer(22));fin.setUint32(0,0x06054b50,true);fin.setUint16(8,archivos.length,true);fin.setUint16(10,archivos.length,true);fin.setUint32(12,tam,true);fin.setUint32(16,off,true);
+  return new Blob(partes.concat(central,[fin.buffer]),{type:"application/zip"});
+}
+$("bajar").addEventListener("click",function(){
+  var r=armar();if(r.errores.length)return;
+  var blob=zip([{nombre:r.carpeta+"/meta.json",texto:JSON.stringify(r.meta,null,2)+"\n"},{nombre:r.carpeta+"/descripcion.md",texto:r.largo+"\n"}]);
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=r.carpeta+".zip";document.body.appendChild(a);a.click();a.remove();
+});
+</script></body></html>

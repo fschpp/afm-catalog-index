@@ -388,7 +388,7 @@ PAGINA = """<!doctype html>
 <body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem">
 <h1>Índice de catálogos de Action Figure Maker</h1>
 <p>Esta página la lee la aplicación, no las personas: el listado está en <a href="data/index.json">data/index.json</a>.</p>
-<p>Para ver los paquetes en una galería o para proponer uno, mirá el <a href="https://github.com/fschpp/afm-catalog-index">repositorio del índice</a>.</p>
+<p>Para proponer un paquete sin usar git: <a href="alta/">ayudante de alta</a>. El código y las reglas están en el <a href="https://github.com/fschpp/afm-catalog-index">repositorio del índice</a>.</p>
 </body></html>
 """
 
@@ -425,6 +425,9 @@ def escribir_sitio(salida: str, index: dict, adopciones, altas_dir: str = "") ->
     with open(os.path.join(data, "index.json"), "w", encoding="utf-8", newline="\n") as f:
         f.write(IX.dump_json(index))
     open(os.path.join(salida, ".nojekyll"), "w").close()
+    sitio = os.path.join(os.path.dirname(altas_dir), "sitio") if altas_dir else ""
+    if sitio and os.path.isdir(sitio):                          # D32: el ayudante de alta (HTML estático) se publica en /alta/
+        shutil.copytree(sitio, os.path.join(salida, "alta"), dirs_exist_ok=True)
     with open(os.path.join(salida, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(PAGINA)
 
